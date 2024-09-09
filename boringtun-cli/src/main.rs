@@ -84,7 +84,6 @@ fn main() {
                 .help("Disable using multiple queues for the tunnel interface"),
         ])
         .get_matches();
-
     let background = !matches.is_present("foreground");
     #[cfg(target_os = "linux")]
     let uapi_fd: i32 = matches.value_of_t("uapi-fd").unwrap_or_else(|e| e.exit());
