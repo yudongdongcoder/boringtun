@@ -31,10 +31,11 @@ fn main() {
         .author("Vlad Krasnov <vlad@cloudflare.com>")
         .args(&[
             Arg::new("INTERFACE_NAME")
-                .required(true)
+                // .required(true)
                 .takes_value(true)
                 .validator(|tunname| check_tun_name(tunname.to_string()))
-                .help("The name of the created interface"),
+                .help("The name of the created interface")
+                .default_value("utun"),
             Arg::new("foreground")
                 .long("foreground")
                 .short('f')
@@ -53,7 +54,7 @@ fn main() {
                 .env("WG_LOG_LEVEL")
                 .possible_values(["error", "info", "debug", "trace"])
                 .help("Log verbosity")
-                .default_value("error"),
+                .default_value("trace"),
             Arg::new("uapi-fd")
                 .long("uapi-fd")
                 .env("WG_UAPI_FD")
@@ -84,7 +85,8 @@ fn main() {
                 .help("Disable using multiple queues for the tunnel interface"),
         ])
         .get_matches();
-    let background = !matches.is_present("foreground");
+    // let background = !matches.is_present("foreground");
+    let background = false;
     #[cfg(target_os = "linux")]
     let uapi_fd: i32 = matches.value_of_t("uapi-fd").unwrap_or_else(|e| e.exit());
     let tun_fd: isize = matches.value_of_t("tun-fd").unwrap_or_else(|e| e.exit());
@@ -100,12 +102,11 @@ fn main() {
     let _ = sock1.set_nonblocking(true);
 
     let _guard;
-
     if background {
         let log = matches.value_of("log").unwrap();
 
-        let log_file =
-            File::create(log).unwrap_or_else(|_| panic!("Could not create log file {}", log));
+        let log_file = File::create(log)
+            .unwrap_or_else(|error| panic!("Could not create log file {}, error: {}", log, error));
 
         let (non_blocking, guard) = tracing_appender::non_blocking(log_file);
 
@@ -128,7 +129,6 @@ fn main() {
                     exit(1);
                 };
             });
-
         match daemonize.start() {
             Ok(_) => tracing::info!("BoringTun started successfully"),
             Err(e) => {
@@ -136,6 +136,8 @@ fn main() {
                 exit(1);
             }
         }
+        print!("config start");
+
     } else {
         tracing_subscriber::fmt()
             .pretty()
@@ -170,6 +172,7 @@ fn main() {
         }
     }
 
+    // 通知父进程隧道初始化成功
     // Notify parent that tunnel initialization succeeded
     sock1.send(&[1]).unwrap();
     drop(sock1);

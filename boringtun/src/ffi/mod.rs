@@ -164,6 +164,7 @@ pub unsafe extern "C" fn check_base64_encoded_x25519_key(key: *const c_char) -> 
 }
 
 /// Custom tracing_subscriber writer to an external function pointer
+/// 日志相关
 struct FFIFunctionPointerWriter {
     log_func: unsafe extern "C" fn(*const c_char),
 }
