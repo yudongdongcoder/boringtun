@@ -1,0 +1,2 @@
+build-apple-xcframework:
+	./scripts/build_apple_xcframework.sh
